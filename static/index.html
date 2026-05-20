@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fake News Detector</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:'Poppins',sans-serif;
+  min-height:100vh;
+  background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+  padding:24px 16px 60px;
+}
+
+/* HEADER  */
+.header{text-align:center;margin-bottom:32px;color:#fff}
+.header-icon{font-size:48px;margin-bottom:10px}
+.header h1{font-size:30px;font-weight:800;letter-spacing:-0.5px;margin-bottom:4px}
+.header p{font-size:14px;opacity:.8;font-weight:400}
+.layers-row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.layer-chip{font-size:11px;font-weight:600;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.25);letter-spacing:.03em}
+
+/*  MAIN CARD */
+.main-card{background:#fff;border-radius:24px;max-width:660px;margin:0 auto;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+
+/*  TABS  */
+.tabs{display:flex;background:#f8f7ff;border-bottom:1px solid #ede9ff}
+.tab{flex:1;padding:16px;border:none;background:transparent;font-family:'Poppins',sans-serif;font-size:14px;font-weight:600;color:#9b8ec4;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.tab .tab-icon{font-size:16px}
+.tab.active{background:#fff;color:#5b3ec8;border-bottom:3px solid #5b3ec8}
+
+/*  CHECK PANEL  */
+.panel{padding:28px 28px 32px;display:none}
+.panel.active{display:block}
+
+.input-label{font-size:12px;font-weight:700;color:#9b8ec4;text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;display:block}
+textarea{
+  width:100%;
+  border:2px solid #ede9ff;
+  border-radius:14px;
+  padding:16px 18px;
+  font-family:'Poppins',sans-serif;
+  font-size:14px;
+  color:#2d2450;
+  resize:vertical;
+  min-height:120px;
+  outline:none;
+  transition:border-color .2s;
+  line-height:1.7;
+  background:#fdfcff;
+}
+textarea:focus{border-color:#7c5cbf}
+textarea::placeholder{color:#c4b8e8}
+
+.check-btn{
+  margin-top:16px;
+  width:100%;
+  padding:16px;
+  background:linear-gradient(135deg,#667eea,#764ba2);
+  color:#fff;
+  border:none;
+  border-radius:14px;
+  font-family:'Poppins',sans-serif;
+  font-size:15px;
+  font-weight:700;
+  cursor:pointer;
+  transition:opacity .2s,transform .1s;
+  letter-spacing:.02em;
+}
+.check-btn:hover{opacity:.92}
+.check-btn:active{transform:scale(.98)}
+.check-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/*RESULT BOX */
+.result{margin-top:22px;border-radius:18px;padding:28px;text-align:center;display:none;position:relative;overflow:hidden}
+.result.show{display:block;animation:pop .35s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+
+.result.fake{background:linear-gradient(135deg,#ff416c,#ff4b2b)}
+.result.real{background:linear-gradient(135deg,#11998e,#38ef7d)}
+
+.result::before{
+  content:'';position:absolute;top:-40px;right:-40px;
+  width:120px;height:120px;border-radius:50%;
+  background:rgba(255,255,255,.08);
+}
+.result::after{
+  content:'';position:absolute;bottom:-30px;left:-20px;
+  width:80px;height:80px;border-radius:50%;
+  background:rgba(255,255,255,.06);
+}
+
+.result-emoji{font-size:44px;margin-bottom:8px;position:relative;z-index:1}
+.result-verdict{font-size:36px;font-weight:800;color:#fff;letter-spacing:-1px;margin-bottom:6px;position:relative;z-index:1}
+.result-conf{font-size:15px;font-weight:500;color:rgba(255,255,255,.85);margin-bottom:12px;position:relative;z-index:1}
+
+.conf-bar-wrap{background:rgba(255,255,255,.2);border-radius:99px;height:8px;margin:0 auto 14px;max-width:240px;overflow:hidden;position:relative;z-index:1}
+.conf-bar{height:100%;border-radius:99px;background:#fff;transition:width .8s ease}
+
+.result-source{display:inline-block;font-size:12px;font-weight:600;padding:5px 16px;border-radius:99px;background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3);position:relative;z-index:1}
+
+/*  SAMPLE BUTTONS*/
+.samples-row{margin-top:18px}
+.samples-label{font-size:12px;font-weight:600;color:#b0a0d8;margin-bottom:8px;display:block}
+.sample-chips{display:flex;gap:6px;flex-wrap:wrap}
+.sample-chip{font-size:11px;font-weight:500;padding:5px 12px;border-radius:99px;border:1.5px solid #ede9ff;background:#fdfcff;color:#7c5cbf;cursor:pointer;transition:all .15s;line-height:1.4}
+.sample-chip:hover{background:#f0ecff;border-color:#c4b0f0}
+
+/*  LIVE PANEL  */
+.live-controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.cat-btn{font-size:12px;font-weight:600;padding:7px 16px;border-radius:99px;border:2px solid #ede9ff;background:#fdfcff;color:#9b8ec4;cursor:pointer;transition:all .15s}
+.cat-btn.active{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border-color:transparent}
+.region-select{font-size:12px;font-weight:600;padding:7px 14px;border-radius:99px;border:2px solid #ede9ff;background:#fdfcff;color:#7c5cbf;cursor:pointer;outline:none;font-family:'Poppins',sans-serif}
+.fetch-btn{margin-left:auto;font-size:13px;font-weight:700;padding:9px 20px;border-radius:99px;border:none;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;cursor:pointer;transition:opacity .15s}
+.fetch-btn:hover{opacity:.88}
+
+/*  STATS  */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.stat-box{border-radius:14px;padding:14px;text-align:center}
+.stat-box.total{background:#f0ecff}
+.stat-box.fake-stat{background:#fff0f0}
+.stat-box.real-stat{background:#f0fff7}
+.stat-num{font-size:28px;font-weight:800;line-height:1}
+.stat-box.total .stat-num{color:#5b3ec8}
+.stat-box.fake-stat .stat-num{color:#e74c3c}
+.stat-box.real-stat .stat-num{color:#1a9e5c}
+.stat-lbl{font-size:11px;font-weight:600;margin-top:3px;text-transform:uppercase;letter-spacing:.06em;color:#aaa}
+
+/*  NEWS CARDS  */
+.news-list{display:flex;flex-direction:column;gap:12px}
+
+.news-card{border-radius:16px;overflow:hidden;border:2px solid #f0ecff;transition:transform .15s,box-shadow .15s;cursor:pointer}
+.news-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(91,62,200,.12)}
+.news-card.fake{border-color:#ffcdd2}
+.news-card.real{border-color:#c8f5d8}
+
+.nc-header{padding:12px 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.news-card.fake .nc-header{background:linear-gradient(135deg,#ff416c,#ff4b2b)}
+.news-card.real .nc-header{background:linear-gradient(135deg,#11998e,#38ef7d)}
+
+.nc-verdict{font-size:13px;font-weight:800;color:#fff;letter-spacing:.03em}
+.nc-conf-badge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.25);color:#fff}
+
+.nc-body{padding:12px 16px 14px;background:#fff}
+.nc-source-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.nc-source{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#b0a0d8}
+.nc-date{font-size:11px;color:#ccc}
+.nc-title{font-size:14px;font-weight:600;color:#2d2450;line-height:1.5;margin-bottom:4px}
+.nc-desc{font-size:12px;color:#9b8ec4;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nc-check-src{font-size:11px;font-weight:600;margin-top:8px;color:#bbb}
+
+/* EMPTY / LOADING  */
+.empty-state{text-align:center;padding:48px 24px;color:#b0a0d8}
+.empty-icon{font-size:48px;margin-bottom:12px}
+.empty-state p{font-size:14px;line-height:1.8}
+
+/*  SPINNER  */
+.spin{display:inline-block;width:16px;height:16px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:rot .6s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* API KEY NOTICE */
+.key-notice{background:#fff8e1;border:2px solid #ffe082;border-radius:14px;padding:16px 18px;margin-bottom:16px;font-size:13px;color:#795548;line-height:1.7}
+.key-notice strong{color:#5d4037}
+.key-notice code{background:#fff3cd;padding:2px 6px;border-radius:4px;font-size:12px}
+
+@media(max-width:480px){
+  .main-card{border-radius:16px}
+  .panel{padding:20px 18px 24px}
+  .result-verdict{font-size:28px}
+  .live-controls{gap:6px}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">🔍</div>
+  <h1>Fake News Detector</h1>
+  <p>AI-powered hybrid detection system</p>
+  <div class="layers-row">
+    <span class="layer-chip">⚡ Rule-based</span>
+    <span class="layer-chip">📖 Wikipedia</span>
+    <span class="layer-chip">📡 NewsAPI</span>
+    <span class="layer-chip">🧠 ML Model</span>
+  </div>
+</div>
+
+<div class="main-card">
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('check',this)">
+      <span class="tab-icon">✏️</span> Check Any News
+    </button>
+    <button class="tab" onclick="switchTab('live',this)">
+      <span class="tab-icon">📡</span> Live News
+    </button>
+  </div>
+
+  <!-- ═══ CHECK PANEL ═══ -->
+  <div class="panel active" id="panel-check">
+    <span class="input-label">Enter any news headline or text</span>
+    <textarea id="newsInput" placeholder="e.g. Narendra Modi is the Prime Minister of India...&#10;e.g. Scientists discover cure for cancer...&#10;e.g. Elon Musk is President of USA..."></textarea>
+    <button class="check-btn" id="checkBtn" onclick="checkNews()">🔍 Check This News</button>
+
+    <!-- Result -->
+    <div class="result" id="result">
+      <div class="result-emoji" id="resultEmoji"></div>
+      <div class="result-verdict" id="resultVerdict"></div>
+      <div class="result-conf" id="resultConf"></div>
+      <div class="conf-bar-wrap"><div class="conf-bar" id="confBar" style="width:0%"></div></div>
+      <span class="result-source" id="resultSource"></span>
+    </div>
+
+    <!-- Sample news chips -->
+    <div class="samples-row">
+      <span class="samples-label">Try a sample:</span>
+      <div class="sample-chips">
+        <span class="sample-chip" onclick="trySample(this)">PM of India is Rahul Gandhi</span>
+        <span class="sample-chip" onclick="trySample(this)">Scientists discover miracle cure for all diseases</span>
+        <span class="sample-chip" onclick="trySample(this)">India is the largest democracy in the world</span>
+        <span class="sample-chip" onclick="trySample(this)">Federal Reserve raises interest rates by 0.25 percent</span>
+        <span class="sample-chip" onclick="trySample(this)">Elon Musk is President of USA</span>
+      </div>
+    </div>
+  </div>
+
+  <!--  LIVE NEWS PANEl -->
+  <div class="panel" id="panel-live">
+
+    <div class="key-notice" id="keyNotice" style="display:none">
+      ⚠️ <strong>NewsAPI key not set.</strong> Open <code>app.py</code> and set your key on line 14:<br>
+      <code>NEWS_API_KEY = "your_key_here"</code><br>
+      Get a free key at <strong>newsapi.org</strong> → sign up → copy API key → paste it.
+    </div>
+
+    <div class="live-controls">
+      <button class="cat-btn active" onclick="setCat(this,'')">All</button>
+      <button class="cat-btn" onclick="setCat(this,'business')">Business</button>
+      <button class="cat-btn" onclick="setCat(this,'technology')">Technology</button>
+      <button class="cat-btn" onclick="setCat(this,'health')">Health</button>
+      <button class="cat-btn" onclick="setCat(this,'science')">Science</button>
+      <button class="cat-btn" onclick="setCat(this,'sports')">Sports</button>
+      <select class="region-select" id="regionSelect">
+        <option value="">🌍 Global</option>
+        <option value="in">🇮🇳 India</option>
+        <option value="us">🇺🇸 USA</option>
+        <option value="gb">🇬🇧 UK</option>
+      </select>
+      <button class="fetch-btn" onclick="fetchLive()">📡 Fetch Live News</button>
+    </div>
+
+    <div class="stats-row" id="statsRow" style="display:none">
+      <div class="stat-box total"><div class="stat-num" id="sTotal">0</div><div class="stat-lbl">Total</div></div>
+      <div class="stat-box fake-stat"><div class="stat-num" id="sFake">0</div><div class="stat-lbl">Fake</div></div>
+      <div class="stat-box real-stat"><div class="stat-num" id="sReal">0</div><div class="stat-lbl">Real</div></div>
+    </div>
+
+    <div class="news-list" id="newsList">
+      <div class="empty-state">
+        <div class="empty-icon">📡</div>
+        <p>Select a category and region,<br>then click <strong>Fetch Live News</strong><br>to load and analyze today's headlines.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentCat = '';
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+
+function setCat(el, cat) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentCat = cat;
+}
+
+function trySample(el) {
+  document.getElementById('newsInput').value = el.textContent;
+  checkNews();
+}
+
+// ── CHECK ANY NEWS ─────────────────────────────────────────────────
+async function checkNews() {
+  const text = document.getElementById('newsInput').value.trim();
+  if (!text) { alert('Please enter some news text.'); return; }
+
+  const btn = document.getElementById('checkBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>Analyzing...';
+  document.getElementById('result').className = 'result';
+
+  try {
+    const resp = await fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    const data = await resp.json();
+    showResult(data.verdict, data.confidence, data.source);
+  } catch {
+    const r = jsDetect(text);
+    showResult(r.verdict, r.confidence, r.source);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '🔍 Check This News';
+  }
+}
+
+function showResult(verdict, confidence, source) {
+  const box = document.getElementById('result');
+  box.className = 'result show ' + verdict;
+
+  document.getElementById('resultEmoji').textContent   = verdict === 'fake' ? '🚨' : '✅';
+  document.getElementById('resultVerdict').textContent = verdict === 'fake' ? 'FAKE NEWS' : 'REAL NEWS';
+  document.getElementById('resultConf').textContent    = 'Confidence: ' + Math.round(confidence) + '%';
+  document.getElementById('resultSource').textContent  = '📌 ' + source;
+
+  setTimeout(() => {
+    document.getElementById('confBar').style.width = Math.round(confidence) + '%';
+  }, 100);
+}
+
+// ── FETCH LIVE NEWS ────────────────────────────────────────────────
+async function fetchLive() {
+  const list = document.getElementById('newsList');
+  list.innerHTML = '<div class="empty-state"><div class="empty-icon">⏳</div><p><span class="spin" style="border-color:rgba(103,62,200,.2);border-top-color:#5b3ec8"></span>Fetching live headlines...</p></div>';
+  document.getElementById('statsRow').style.display = 'none';
+  document.getElementById('keyNotice').style.display = 'none';
+
+  const region = document.getElementById('regionSelect').value;
+  let url = '/live-news?';
+  if (currentCat) url += 'category=' + currentCat + '&';
+  if (region)     url += 'country=' + region;
+
+  try {
+    const resp = await fetch(url);
+    const data = await resp.json();
+
+    if (data.error === 'no_key') {
+      document.getElementById('keyNotice').style.display = 'block';
+      list.innerHTML = '';
+      return;
+    }
+    if (data.error) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><p>${data.error}</p></div>`;
+      return;
+    }
+
+    const articles = data.articles || [];
+    if (!articles.length) {
+      list.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No articles found.<br>Try a different category or region.</p></div>';
+      return;
+    }
+
+    let fake = 0, real = 0;
+    list.innerHTML = articles.map(a => {
+      if (a.verdict === 'fake') fake++; else real++;
+      const date = a.publishedAt
+        ? new Date(a.publishedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+        : '';
+      return `
+      <div class="news-card ${a.verdict}" onclick="window.open('${a.url}','_blank')">
+        <div class="nc-header">
+          <span class="nc-verdict">${a.verdict==='fake'?'🚨 FAKE NEWS':'✅ REAL NEWS'}</span>
+          <span class="nc-conf-badge">${Math.round(a.confidence)}% confidence</span>
+        </div>
+        <div class="nc-body">
+          <div class="nc-source-row">
+            <span class="nc-source">${a.source}</span>
+            <span class="nc-date">${date}</span>
+          </div>
+          <div class="nc-title">${a.title}</div>
+          ${a.description ? `<div class="nc-desc">${a.description}</div>` : ''}
+          <div class="nc-check-src">📌 Checked by: ${a.check_source}</div>
+        </div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('sTotal').textContent = articles.length;
+    document.getElementById('sFake').textContent  = fake;
+    document.getElementById('sReal').textContent  = real;
+    document.getElementById('statsRow').style.display = 'grid';
+
+  } catch {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><p>Cannot connect to server.<br>Make sure <strong>app.py</strong> is running.</p></div>';
+  }
+}
+
+// ── JS FALLBACK (when app.py not running) ─────────────────────────
+function jsDetect(text) {
+  const low = text.toLowerCase();
+  const facts = {
+    "pm of india":"narendra modi","prime minister of india":"narendra modi",
+    "president of india":"droupadi murmu","president of usa":"donald trump",
+    "capital of india":"new delhi","ceo of tesla":"elon musk","ceo of apple":"tim cook",
+    "largest democracy":"india","founder of microsoft":"bill gates",
+  };
+  for (const [k,v] of Object.entries(facts)) {
+    if (low.includes(k) && !low.includes(v))
+      return {verdict:'fake', confidence:95, source:'Rule-based · fact check'};
+  }
+  const fakeP = ['miracle cure','secret society','government hiding','doctors shocked',
+    "you won't believe","they don't want you","deep state","illuminati","cure for all diseases"];
+  for (const p of fakeP) {
+    if (low.includes(p)) return {verdict:'fake', confidence:90, source:'Rule-based · fake pattern'};
+  }
+  let score = 0;
+  ['shocking','unbelievable','conspiracy','exposed','miracle','viral','ancient secret'].forEach(k=>{if(low.includes(k))score+=15;});
+  const caps=(text.match(/[A-Z]{3,}/g)||[]).filter(w=>!['USA','CNN','BBC','FBI','NASA','WHO','UN','GDP'].includes(w));
+  if(caps.length>=2)score+=15;
+  if((text.match(/!/g)||[]).length>=2)score+=20;
+  if(/\b(BREAKING|EXCLUSIVE|URGENT)\b/.test(text))score+=20;
+  ['according to','confirmed','announced','researchers','officials','percent','study shows'].forEach(k=>{if(low.includes(k))score-=12;});
+  ['reuters','bbc','associated press','new york times','government','ministry','police'].forEach(k=>{if(low.includes(k))score-=18;});
+  if(/\d+(\.\d+)?\s*percent|\$[\d,.]+\s*(billion|million)/i.test(text))score-=12;
+  return {
+    verdict: score>20?'fake':'real',
+    confidence: Math.min(85, Math.abs(score)+48),
+    source: 'ML Model (JS fallback — run app.py for full accuracy)'
+  };
+}
+</script>
+</body>
+</html>

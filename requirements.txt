@@ -1,0 +1,8 @@
+flask
+flask-cors
+requests
+nltk
+scikit-learn
+pandas
+openai
+gunicorn
